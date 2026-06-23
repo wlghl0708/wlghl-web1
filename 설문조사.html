@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리반 그것이 알고 싶다</title>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .survey-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 850px;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .question-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #444;
+            margin-bottom: 5px;
+            border-left: 5px solid #2196F3; /* 파란색 포인트 상자 */
+            padding-left: 10px;
+        }
+        .question-desc {
+            font-size: 0.9rem;
+            color: #777;
+            margin-bottom: 20px;
+            padding-left: 15px;
+        }
+        /* 질문 섹션 제어 (active 클래스가 있어야 보임) */
+        .question-step {
+            display: none;
+        }
+        .question-step.active {
+            display: block;
+        }
+        /* 4열 그리드 설정 */
+        .options-group {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 5px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background-color: #fafafa;
+            font-size: 0.95rem;
+            /* 모바일 터치 깜빡임 방지 및 최적화 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        .option-label:hover {
+            background-color: #e3f2fd; /* 호버 시 연한 파란색 */
+            border-color: #2196F3;
+            transform: translateY(-2px);
+        }
+        .option-label input {
+            margin-right: 8px;
+            accent-color: #2196F3; /* 라디오/체크박스 동그라미 파란색 변경 */
+        }
+        /* 선택된 라디오/체크박스 스타일 */
+        .option-label:has(input:checked) {
+            background-color: #e3f2fd; /* 선택 시 연한 파란색 배경 */
+            border-color: #2196F3;
+            font-weight: bold;
+            color: #0d47a1;
+        }
+        /* '없음' 선택지 강조를 위한 별도 스타일 */
+        .option-label.none-option {
+            border-color: #ccc;
+            background-color: #f0f0f0;
+        }
+        .option-label.none-option:has(input:checked) {
+            background-color: #ffebee;
+            border-color: #f44336;
+            color: #c62828;
+        }
+        /* 주관식 입력창 스타일 */
+        .reason-textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box;
+            margin-bottom: 30px;
+            transition: border-color 0.2s;
+        }
+        .reason-textarea:focus {
+            outline: none;
+            border-color: #2196F3;
+            box-shadow: 0 0 5px rgba(33, 150, 243, 0.3);
+        }
+        /* 버튼 스타일 */
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        .survey-btn {
+            width: 100%;
+            max-width: 200px;
+            padding: 15px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            /* 모바일 터치 반응 속도 향상 */
+            touch-action: manipulation;
+        }
+        .next-btn, .submit-btn {
+            background-color: #2196F3; /* 파란색 버튼 */
+        }
+        .next-btn:hover, .submit-btn:hover {
+            background-color: #1e88e5;
+        }
+        .prev-btn {
+            background-color: #9e9e9e;
+        }
+        .prev-btn:hover {
+            background-color: #757575;
+        }
+        .loading {
+            background-color: #aaaaaa !important;
+            cursor: not-allowed;
+        }
+        /* 모바일 대응 */
+        @media (max-width: 600px) {
+            .options-group {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="survey-container">
+    <h2>📊 우리반 그것이 알고 싶다</h2>
+    <form id="surveyForm" onkeydown="return event.key != 'Enter';">
+        
+        <div class="question-step active" id="step1">
+            <p class="question-title">Q1. 자신의 이름을 선택하세요.</p>
+            <p class="question-desc">(본인의 이름을 하나만 골라주세요.)</p>
+            
+            <div class="options-group">
+                <label class="option-label"><input type="radio" name="my_name" value="라이키" autocomplete="off"> 라이키</label>
+                <label class="option-label"><input type="radio" name="my_name" value="강재령" autocomplete="off"> 강재령</label>
+                <label class="option-label"><input type="radio" name="my_name" value="고준서" autocomplete="off"> 고준서</label>
+                <label class="option-label"><input type="radio" name="my_name" value="김도은" autocomplete="off"> 김도은</label>
+                <label class="option-label"><input type="radio" name="my_name" value="김소율" autocomplete="off"> 김소율</label>
+                <label class="option-label"><input type="radio" name="my_name" value="김소이" autocomplete="off"> 김소이</label>
+                <label class="option-label"><input type="radio" name="my_name" value="김수현" autocomplete="off"> 김수현</label>
+                <label class="option-label"><input type="radio" name="my_name" value="김연준" autocomplete="off"> 김연준</label>
+                <label class="option-label"><input type="radio" name="my_name" value="김지환" autocomplete="off"> 김지환</label>
+                <label class="option-label"><input type="radio" name="my_name" value="나초원" autocomplete="off"> 나초원</label>
+                <label class="option-label"><input type="radio" name="my_name" value="당우성" autocomplete="off"> 당우성</label>
+                <label class="option-label"><input type="radio" name="my_name" value="라정원" autocomplete="off"> 라정원</label>
+                <label class="option-label"><input type="radio" name="my_name" value="문예원" autocomplete="off"> 문예원</label>
+                <label class="option-label"><input type="radio" name="my_name" value="박소율" autocomplete="off"> 박소율</label>
+                <label class="option-label"><input type="radio" name="my_name" value="백서윤" autocomplete="off"> 백서윤</label>
+                <label class="option-label"><input type="radio" name="my_name" value="서채영" autocomplete="off"> 서채영</label>
+                <label class="option-label"><input type="radio" name="my_name" value="오민준" autocomplete="off"> 오민준</label>
+                <label class="option-label"><input type="radio" name="my_name" value="유민주" autocomplete="off"> 유민주</label>
+                <label class="option-label"><input type="radio" name="my_name" value="유승민" autocomplete="off"> 유승민</label>
+                <label class="option-label"><input type="radio" name="my_name" value="윤예린" autocomplete="off"> 윤예린</label>
+                <label class="option-label"><input type="radio" name="my_name" value="이종서" autocomplete="off"> 이종서</label>
+                <label class="option-label"><input type="radio" name="my_name" value="이지효" autocomplete="off"> 이지효</label>
+                <label class="option-label"><input type="radio" name="my_name" value="이채은" autocomplete="off"> 이채은</label>
+                <label class="option-label"><input type="radio" name="my_name" value="장가윤" autocomplete="off"> 장가윤</label>
+                <label class="option-label"><input type="radio" name="my_name" value="장유연" autocomplete="off"> 장유연</label>
+                <label class="option-label"><input type="radio" name="my_name" value="장은수" autocomplete="off"> 장은수</label>
+                <label class="option-label"><input type="radio" name="my_name" value="정의석" autocomplete="off"> 정의석</label>
+                <label class="option-label"><input type="radio" name="my_name" value="정지율" autocomplete="off"> 정지율</label>
+                <label class="option-label"><input type="radio" name="my_name" value="황우빈" autocomplete="off"> 황우빈</label>
+            </div>
+            
+            <div class="btn-container">
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(1)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step2">
+            <p class="question-title">Q2-1. 우리 반에서 가장 본받고 싶은 친구가 있나요?</p>
+            <p class="question-desc">(여러 명을 복수로 선택할 수 있습니다.)</p>
+            <div class="options-group friends-checkboxes-group" data-name="q2_friends"></div>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(2)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(2)">다음</button>
+            </div>
+        </div>
+        <div class="question-step" id="step3">
+            <p class="question-title">Q2-2. 어떤 점을 본받고 싶은지 구체적으로 작성해 봅시다. </p>
+            <p class="question-desc">(구체적인 이유를 작성해 주세요.)</p>
+            <textarea id="q2_reason" class="reason-textarea" placeholder="여기에 이유를 입력하세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(3)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(3)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step4">
+            <p class="question-title">Q3-1. 6월 기말고사를 준비하는 동안, 혹은 수행평가를 준비하는 동안 모르는 것을 물어봤을 때 가장 친절하게 알려준 친구</p>
+            <p class="question-desc">(여러 명을 복수로 선택할 수 있습니다.)</p>
+            <div class="options-group friends-checkboxes-group" data-name="q3_friends"></div>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(4)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(4)">다음</button>
+            </div>
+        </div>
+        <div class="question-step" id="step5">
+            <p class="question-title">Q3-2. 어떤 과목을, 어떻게 알려줬는지 당시 상황을 자세하게 써 봅시다.</p>
+            <p class="question-desc">(익명으로 고마움이 담긴 짧은 편지를 작성해도 됩니다.  대신 전해드립니다ㅋ )</p>
+            <textarea id="q3_reason" class="reason-textarea" placeholder="여기에 이유를 입력하세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(5)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(5)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step6">
+            <p class="question-title">Q4-1. 올해 안에 꼭 친해지고 싶은 친구</p>
+            <p class="question-desc">(여러 명을 복수로 선택할 수 있습니다.)</p>
+            <div class="options-group friends-checkboxes-group" data-name="q4_friends"></div>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(6)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(6)">다음</button>
+            </div>
+        </div>
+        <div class="question-step" id="step7">
+            <p class="question-title">Q4-2. 왜 그 친구와 친해지고 싶나요?</p>
+            <p class="question-desc">(구체적인 이유를 작성해 주세요.)</p>
+            <textarea id="q4_reason" class="reason-textarea" placeholder="여기에 이유를 입력하세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(7)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(7)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step8">
+            <p class="question-title">Q5-1. 우리반에서 가장 긍정적이 친구</p>
+            <p class="question-desc">(여러 명을 복수로 선택할 수 있습니다.)</p>
+            <div class="options-group friends-checkboxes-group" data-name="q5_friends"></div>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(8)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(8)">다음</button>
+            </div>
+        </div>
+        <div class="question-step" id="step9">
+            <p class="question-title">Q5-2. 그렇게 생각한 이유가 무엇인가요?</p>
+            <p class="question-desc">(구체적인 이유를 작성해 주세요.)</p>
+            <textarea id="q5_reason" class="reason-textarea" placeholder="여기에 이유를 입력하세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(9)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(9)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step10">
+            <p class="question-title">Q6-1. 우리반의 숨어있는 천사</p>
+            <p class="question-desc">(다른 사람들이 잘 보지 않는 곳에서 우리반을 위해 노력한 친구를 선택해주세요. 자신을 선택해도 됩니다. 여러 명을 복수로 선택할 수 있습니다.)</p>
+            <div class="options-group friends-checkboxes-group" data-name="q6_friends"></div>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(10)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(10)">다음</button>
+            </div>
+        </div>
+        <div class="question-step" id="step11">
+            <p class="question-title">Q6-2. 그렇게 생각한 이유</p>
+            <p class="question-desc">(그 친구가 우리 반을 위해 어떤 일을 했는지 구체적으로 작성해봅시다.)</p>
+            <textarea id="q6_reason" class="reason-textarea" placeholder="여기에 이유를 입력하세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(11)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(11)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step12">
+            <p class="question-title">Q7-1. 개선이 필요한 친구</p>
+            <p class="question-desc">(여러 명을 복수로 선택할 수 있습니다. 욕설, 수업시간 잡담, 교칙 위반, 위험한 장난, 수업시간 지각 등의 부문에서 개선이 필요한 친구를 작성하면 됩니다.)</p>
+            <div class="options-group friends-checkboxes-group" data-name="q7_friends"></div>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(12)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(12)">다음</button>
+            </div>
+        </div>
+        <div class="question-step" id="step13">
+            <p class="question-title">Q7-2. 그렇게 생각한 이유</p>
+            <p class="question-desc">(구체적인 이유를 필수로 작성해 주세요.)</p>
+            <textarea id="q7_reason" class="reason-textarea" placeholder="여기에 이유를 입력하세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(13)">이전</button>
+                <button type="button" class="survey-btn next-btn" onclick="nextStep(13)">다음</button>
+            </div>
+        </div>
+
+        <div class="question-step" id="step14">
+            <p class="question-title">Q8. 다음 자리 배치 시 선생님께 바라는 점이 있다면 써 주세요.</p>
+            <p class="question-desc"></p>
+            <textarea id="q8_seat_request" class="reason-textarea" placeholder="선생님께 바라는 자리 배치 건의사항을 적어주세요..."></textarea>
+            <div class="btn-container">
+                <button type="button" class="survey-btn prev-btn" onclick="prevStep(14)">이전</button>
+                <button type="submit" id="submitBtn" class="survey-btn submit-btn">제출하기</button>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<script>
+    // ⚠️ 구글 웹 앱 URL 주소
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyeMH9h7eHVgqeiu7Q2S6LzpGwuM1JUUB_sUZ-53CCaIq6510rU95EAQNId8W43gpa-/exec';
+
+    // 명단 자동 복사를 위한 학생 이름 배열
+    const studentNames = [
+        "라이키", "강재령", "고준서", "김도은", "김소율", "김소이", "김수현", "김연준", "김지환", 
+        "나초원", "당우성", "라정원", "문예원", "박소율", "백서윤", "서채영", "오민준", "유민주", 
+        "유승민", "윤예린", "이종서", "이지효", "이채은", "장가윤", "장유연", "장은수", "정의석", 
+        "정지율", "황우빈"
+    ];
+
+    // 체크박스 명단 자동 생성 (맨 앞에 '없음' 보기 추가 및 상호배타 이벤트 바인딩)
+    document.querySelectorAll('.friends-checkboxes-group').forEach(group => {
+        const groupName = group.getAttribute('data-name');
+        
+        // 맨 앞에 '없음' 라벨 추가 (구분을 위해 none-option 클래스 및 none-trigger 클래스 부여)
+        let htmlContent = `<label class="option-label none-option"><input type="checkbox" name="${groupName}" value="없음" class="none-trigger"> ❌ 없음</label>`;
+        
+        studentNames.forEach(name => {
+            htmlContent += `<label class="option-label"><input type="checkbox" name="${groupName}" value="${name}"> ${name}</label>`;
+        });
+        group.innerHTML = htmlContent;
+
+        // '없음' 선택 시 다른 친구 해제 / 다른 친구 선택 시 '없음' 해제 기능 구현
+        group.addEventListener('change', function(e) {
+            if (!e.target.matches('input[type="checkbox"]')) return;
+
+            const checkboxes = group.querySelectorAll(`input[name="${groupName}"]`);
+            const noneCheckbox = group.querySelector('.none-trigger');
+
+            if (e.target === noneCheckbox) {
+                // '없음'을 체크했다면 다른 모든 체크박스 해제
+                if (noneCheckbox.checked) {
+                    checkboxes.forEach(cb => {
+                        if (cb !== noneCheckbox) cb.checked = false;
+                    });
+                }
+            } else {
+                // 다른 친구 이름을 체크했다면 '없음' 체크박스 해제
+                if (e.target.checked) {
+                    noneCheckbox.checked = false;
+                }
+            }
+        });
+    });
+
+    // 다음 버튼 컨트롤 로직
+    function nextStep(current) {
+        // 💡 [모바일 최적화] 다음 버튼 누를 때 켜져있던 모바일 자판 숨겨주기
+        if (document.activeElement) {
+            document.activeElement.blur();
+        }
+
+        if (current === 1) {
+            const checkedRadio = document.querySelector('input[name="my_name"]:checked');
+            if (!checkedRadio) { alert('자신의 이름을 먼저 선택해 주세요!'); return; }
+        }
+        else if (current === 2) {
+            const checked = document.querySelectorAll('input[name="q2_friends"]:checked');
+            if (checked.length === 0) { alert('학생 혹은 [없음]을 최소 1개 이상 선택해 주세요!'); return; }
+        }
+        else if (current === 3) {
+            if (!document.getElementById('q2_reason').value.trim()) { alert('이유를 작성해 주세요!'); return; }
+        }
+        else if (current === 4) {
+            const checked = document.querySelectorAll('input[name="q3_friends"]:checked');
+            if (checked.length === 0) { alert('학생 혹은 [없음]을 최소 1개 이상 선택해 주세요!'); return; }
+        }
+        else if (current === 5) {
+            if (!document.getElementById('q3_reason').value.trim()) { alert('이유를 작성해 주세요!'); return; }
+        }
+        else if (current === 6) {
+            const checked = document.querySelectorAll('input[name="q4_friends"]:checked');
+            if (checked.length === 0) { alert('학생 혹은 [없음]을 최소 1개 이상 선택해 주세요!'); return; }
+        }
+        else if (current === 7) {
+            if (!document.getElementById('q4_reason').value.trim()) { alert('이유를 작성해 주세요!'); return; }
+        }
+        else if (current === 8) {
+            const checked = document.querySelectorAll('input[name="q5_friends"]:checked');
+            if (checked.length === 0) { alert('학생 혹은 [없음]을 최소 1개 이상 선택해 주세요!'); return; }
+        }
+        else if (current === 9) {
+            if (!document.getElementById('q5_reason').value.trim()) { alert('이유를 작성해 주세요!'); return; }
+        }
+        else if (current === 10) {
+            const checked = document.querySelectorAll('input[name="q6_friends"]:checked');
+            if (checked.length === 0) { alert('학생 혹은 [없음]을 최소 1개 이상 선택해 주세요!'); return; }
+        }
+        else if (current === 11) {
+            if (!document.getElementById('q6_reason').value.trim()) { alert('이유를 작성해 주세요!'); return; }
+        }
+        else if (current === 12) { 
+            const checked = document.querySelectorAll('input[name="q7_friends"]:checked');
+            if (checked.length === 0) { alert('학생 혹은 [없음]을 최소 1개 이상 선택해 주세요!'); return; }
+        }
+        else if (current === 13) { 
+            if (!document.getElementById('q7_reason').value.trim()) { alert('이유를 작성해 주세요!'); return; }
+        }
+
+        // 화면 전환 효과
+        document.getElementById(`step${current}`).classList.remove('active');
+        document.getElementById(`step${current + 1}`).classList.add('active');
+        
+        // 💡 [모바일 최적화] 다음 질문으로 넘어갈 때 페이지 맨 위로 올려주기
+        window.scrollTo(0, 0);
+    }
+
+    // 이전 버튼 컨트롤 로직
+    function prevStep(current) {
+        if (document.activeElement) {
+            document.activeElement.blur();
+        }
+        document.getElementById(`step${current}`).classList.remove('active');
+        document.getElementById(`step${current - 1}`).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    // [제출하기] 최종 폼 제출 이벤트
+    document.getElementById('surveyForm').addEventListener('submit', function(event) {
+        event.preventDefault(); 
+        
+        const q8SeatRequest = document.getElementById('q8_seat_request').value.trim();
+        if (!q8SeatRequest) {
+            alert('자리 배치 건의사항을 작성해 주세요!');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.classList.add('loading');
+        submitBtn.innerText = '전송 중...';
+
+        // 데이터 가공 및 수집
+        const myName = document.querySelector('input[name="my_name"]:checked').value;
+        
+        const q2Friends = Array.from(document.querySelectorAll('input[name="q2_friends"]:checked')).map(b => b.value).join(', ');
+        const q2Reason = document.getElementById('q2_reason').value.trim();
+        
+        const q3Friends = Array.from(document.querySelectorAll('input[name="q3_friends"]:checked')).map(b => b.value).join(', ');
+        const q3Reason = document.getElementById('q3_reason').value.trim();
+        
+        const q4Friends = Array.from(document.querySelectorAll('input[name="q4_friends"]:checked')).map(b => b.value).join(', ');
+        const q4Reason = document.getElementById('q4_reason').value.trim();
+        
+        const q5Friends = Array.from(document.querySelectorAll('input[name="q5_friends"]:checked')).map(b => b.value).join(', ');
+        const q5Reason = document.getElementById('q5_reason').value.trim();
+        
+        const q6Friends = Array.from(document.querySelectorAll('input[name="q6_friends"]:checked')).map(b => b.value).join(', ');
+        const q6Reason = document.getElementById('q6_reason').value.trim();
+
+        const q7Friends = Array.from(document.querySelectorAll('input[name="q7_friends"]:checked')).map(b => b.value).join(', ');
+        const q7Reason = document.getElementById('q7_reason').value.trim();
+
+        // 전송할 데이터셋 빌드
+        const formData = new URLSearchParams();
+        formData.append('myName', myName);
+        
+        formData.append('q2Friends', q2Friends);
+        formData.append('q2Reason', q2Reason);
+        
+        formData.append('q3Friends', q3Friends);
+        formData.append('q3Reason', q3Reason);
+        
+        formData.append('q4Friends', q4Friends);
+        formData.append('q4Reason', q4Reason);
+        
+        formData.append('q5Friends', q5Friends);
+        formData.append('q5Reason', q5Reason);
+        
+        formData.append('q6Friends', q6Friends);
+        formData.append('q6Reason', q6Reason);
+
+        formData.append('q7Friends', q7Friends);
+        formData.append('q7Reason', q7Reason);
+        
+        formData.append('q8SeatRequest', q8SeatRequest);
+
+        fetch(WEB_APP_URL, {
+            method: 'POST',
+            contentType: 'application/x-www-form-urlencoded',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.result === 'success') {
+                alert('모든 설문이 성공적으로 제출되었습니다! ');
+                document.getElementById('surveyForm').reset();
+                document.getElementById('step14').classList.remove('active');
+                document.getElementById('step1').classList.add('active'); // 처음 화면으로 복귀
+            } else {
+                alert('오류 발생: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('전송 실패! 웹 앱 URL을 확인하거나 다시 시도해주세요.');
+        })
+        .finally(() => {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('loading');
+            submitBtn.innerText = '제출하기';
+        });
+    });
+</script>
+
+</body>
+</html>
